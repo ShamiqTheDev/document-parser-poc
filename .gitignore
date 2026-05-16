@@ -21,6 +21,9 @@
 /storage/*.key
 /storage/pail
 /vendor
+/.claude
+/database/database.sqlite
+/storage/app/private/uploads
 _ide_helper.php
 Homestead.json
 Homestead.yaml

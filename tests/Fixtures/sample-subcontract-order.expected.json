@@ -1,0 +1,60 @@
+{
+    "_comment": "Expected output for tests/Fixtures/sample-subcontract-order.docx. This is the post-confirm artifact: the variable list a CS user would end up with after accepting/rejecting Extractor agent suggestions. Used by BaselineValidator (Phase D in implementation-plan.md).",
+    "variables": [
+        {
+            "key": "order_ref",
+            "code": "{OrderReference}",
+            "type": "jit",
+            "text": "ABC-2026-001",
+            "dataref": "project.getOrderNo"
+        },
+        {
+            "key": "project_description",
+            "code": "{ProjectDescription}",
+            "type": "jit",
+            "text": "Skyline Tower Development",
+            "dataref": "project.getDescription"
+        },
+        {
+            "key": "maincontractor_name",
+            "code": "{MainContractorName}",
+            "type": "jit",
+            "text": "ABC Construction Ltd",
+            "dataref": "account.name"
+        },
+        {
+            "key": "subcontractor_name",
+            "code": "{SubContractorName}",
+            "type": "jit",
+            "text": "XYZ Services Limited",
+            "dataref": "subcontractor.name"
+        },
+        {
+            "key": "order_value",
+            "code": "{OrderPrice}",
+            "type": "money",
+            "text": "£125,000",
+            "dataref": "transaction.order_price"
+        },
+        {
+            "key": "retention",
+            "code": "{Retention}",
+            "type": "select",
+            "text": "5",
+            "options": ["0", "3", "5"]
+        },
+        {
+            "key": "completion_date",
+            "code": "{CompletionDate}",
+            "type": "date",
+            "text": "30 September 2026"
+        }
+    ],
+    "platform_mapping": {
+        "order_ref": "project.getOrderNo",
+        "project_description": "project.getDescription",
+        "maincontractor_name": "account.name",
+        "subcontractor_name": "subcontractor.name",
+        "order_value": "transaction.order_price"
+    }
+}
