@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\DocumentExtractor;
+use App\Services\DocumentSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -44,6 +45,13 @@ final class DocumentController extends Controller
         $path = $file->storeAs('uploads', "{$id}.docx");
 
         $extracted = $this->extractor->extract(Storage::path($path));
+
+        (new DocumentSession($id))->storeExtraction(
+            path: $path,
+            paragraphs: $extracted['paragraphs'],
+            outline: $extracted['outline'],
+            htmlScaffold: $extracted['html_scaffold'],
+        );
 
         return new JsonResponse([
             'id' => $id,

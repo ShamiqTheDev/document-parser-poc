@@ -9,7 +9,9 @@
         "php": "^8.3",
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
-        "phpoffice/phpword": "*"
+        "phpoffice/phpword": "*",
+        "prism-php/prism": "^0.100.1",
+        "spatie/browsershot": "^5.3"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

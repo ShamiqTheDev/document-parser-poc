@@ -1,58 +1,100 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Document Parser POC
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Agent-assisted document markup: upload a customer `.docx`, review AI-proposed dynamic fields, emit a reusable HTML template with shortcodes inlined, fill a form, and render a live PDF preview.
 
-## About Laravel
+See [`planning/implementation-plan.md`](planning/implementation-plan.md) for the full design. The doc explains the pipeline, agent contracts, resolver framework, and the shortcode importer.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Laravel 13 + PHP 8.3 (Blade + Alpine.js for UI)
+- SQLite (default) for `shortcodes`, `templates`, `template_versions`, `template_fields`
+- [PHPWord](https://github.com/PHPOffice/PHPWord) for `.docx` extraction
+- [Prism PHP](https://prismphp.com) for the Claude/Anthropic agent (multi-tool)
+- [Spatie/Browsershot](https://github.com/spatie/browsershot) for HTML → PDF (optional; a stub renderer is used by default)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Setup
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+php artisan shortcodes:import     # ingests planning/nexus-data/*.json (≈1,379 shortcodes)
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Add `ANTHROPIC_API_KEY` to `.env` to enable the Extractor agent (Phase C). Without it, agent calls fail; everything else (importer, validator, reconciler, emitter, renderer, PDF) works fine.
 
-## Contributing
+### Optional: real Chromium-backed PDF
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+The default `PDF_RENDERER=stub` returns a placeholder PDF — great for tests but not the real deliverable. To get production fidelity:
 
-## Code of Conduct
+```bash
+npm install puppeteer
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Then in `.env`:
 
-## Security Vulnerabilities
+```env
+PDF_RENDERER=browsershot
+# Optional if your binaries aren't on PATH:
+PDF_NODE_BINARY=/usr/bin/node
+PDF_CHROME_PATH=/usr/bin/chromium
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Run the demo
 
-## License
+```bash
+php artisan serve
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Open <http://127.0.0.1:8000> and walk through:
+
+1. Upload `tests/Fixtures/sample-subcontract-order.docx` (or your own .docx).
+2. Click **Run extraction** — the agent proposes candidates.
+3. Accept / reject / rename labels.
+4. Click **Confirm & emit template** — produces the reusable HTML template.
+5. Fill the form widgets; preview updates live.
+6. Click **Download PDF**.
+
+## Tests
+
+```bash
+php artisan test
+```
+
+The suite covers all phases A–I end-to-end against a fixture. The full `php artisan test` run uses a stub PDF renderer and `Prism::fake`; no real API keys or Chromium are required.
+
+## Architecture cheat-sheet
+
+| Folder | Role |
+|--------|------|
+| `app/Services/DocumentExtractor.php`              | Phase A — `.docx` → paragraphs + HTML scaffold |
+| `app/Services/AI/ExtractorAgent.php`              | Phase C — per-chunk Prism + tool calls |
+| `app/Services/AI/Tools/ExtractorToolFactory.php`  | Phase C — `lookup_shortcode`, `propose_new_shortcode`, `get_paragraph` |
+| `app/Services/AI/SpanValidator.php`               | Phase D — offset + overlap + label-shape validation |
+| `app/Services/AI/ShortcodeReconciler.php`         | Phase D — Levenshtein-based merge proposals |
+| `app/Services/Template/TemplateEmitter.php`       | Phase E — emit reusable HTML template |
+| `app/Services/Template/TemplateRenderer.php`      | Phase G — render template + form values + JIT |
+| `app/Services/Resolver/*`                         | Phase F — Resolver interface + stub implementations |
+| `app/Services/Pdf/*`                              | Phase H — Browsershot + stub PDF renderers |
+| `app/Console/Commands/ImportShortcodes.php`       | Phase B — Nexus → DB importer |
+| `planning/`                                       | Design docs (read these first) |
+
+## API surface
+
+| Method | Path | Phase |
+|--------|------|-------|
+| `POST`   | `/api/documents`                     | A |
+| `POST`   | `/api/documents/{id}/extract`        | C |
+| `GET`    | `/api/documents/{id}/candidates`     | D |
+| `POST`   | `/api/documents/{id}/confirm`        | D |
+| `GET`    | `/api/documents/{id}/confirmed`      | D |
+| `POST`   | `/api/documents/{id}/emit`           | E |
+| `GET`    | `/api/templates/{id}`                | E |
+| `POST`   | `/api/templates/{id}/preview`        | G |
+| `POST`   | `/api/templates/{id}/pdf`            | H |
+
+---
+
+Built atop Laravel 13. See [Laravel docs](https://laravel.com/docs).
