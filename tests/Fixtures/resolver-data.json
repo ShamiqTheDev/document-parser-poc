@@ -1,0 +1,35 @@
+{
+    "_comment": "POC fixture data backing the stub Resolvers. Mirrors the shape that real Nexus models would expose. Phase F per planning/implementation-plan.md §14.",
+    "project": {
+        "name": "Skyline Tower Development",
+        "reference": "SKY-2026",
+        "description": "Skyline Tower Development",
+        "order_no": "ABC-2026-001",
+        "address": "12 Riverside Way, London, EC1A 4AB",
+        "owner": "Skyline Holdings Ltd"
+    },
+    "subcontractor": {
+        "name": "XYZ Services Limited",
+        "fullname": "Mr. Alex Walker",
+        "email": "contact@xyz-services.example",
+        "phone": "+44 20 7946 0000",
+        "address": "5 Old Bridge Road, Manchester, M1 5XY",
+        "reg_number": "07654321",
+        "vat_number": "GB123456789",
+        "position": "Director"
+    },
+    "account": {
+        "name": "ABC Construction Ltd",
+        "email": "info@abc-construction.example",
+        "address": "200 Bishopsgate, London, EC2M 4AA",
+        "landline": "+44 20 7123 4567",
+        "reg_number": "01234567"
+    },
+    "tender": {
+        "label": "Concrete Works Package",
+        "latest_history_enquiry": "Enquiry issued on 2026-04-02 to 5 subcontractors"
+    },
+    "transaction": {
+        "order_price": "£125,000.00"
+    }
+}
