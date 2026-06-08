@@ -74,7 +74,7 @@ final class DocumentExtractor
     ): void {
         foreach ($container->getElements() as $element) {
             if ($element instanceof Title) {
-                $text = (string) $element->getText();
+                $text = trim($this->collectText($element));
                 if ($text === '') {
                     continue;
                 }
@@ -133,6 +133,13 @@ final class DocumentExtractor
 
     private function collectText(AbstractElement $element): string
     {
+        if ($element instanceof Title) {
+            $raw = $element->getText();
+
+            return $raw instanceof TextRun
+                ? $this->collectText($raw)
+                : (string) $raw;
+        }
         if ($element instanceof Text) {
             return (string) $element->getText();
         }
