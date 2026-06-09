@@ -15,6 +15,7 @@ use App\Services\Resolver\Stubs\SubcontractorResolver;
 use App\Services\Resolver\Stubs\TenderResolver;
 use App\Services\Resolver\Stubs\TransactionResolver;
 use App\Services\Resolver\UtilResolver;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -47,6 +48,32 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
+        $this->configureHttpClientSsl();
+    }
+
+    private function configureHttpClientSsl(): void
+    {
+        $verify = config('http.verify');
+
+        if ($verify === 'false' || $verify === false) {
+            Http::globalOptions(['verify' => false]);
+
+            return;
+        }
+
+        if (is_string($verify) && $verify !== '' && is_readable($verify)) {
+            Http::globalOptions(['verify' => $verify]);
+
+            return;
+        }
+
+        if (ini_get('curl.cainfo') || ini_get('openssl.cafile')) {
+            return;
+        }
+
+        $bundle = base_path('bootstrap/certs/cacert.pem');
+        if (is_readable($bundle)) {
+            Http::globalOptions(['verify' => $bundle]);
+        }
     }
 }

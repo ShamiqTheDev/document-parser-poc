@@ -26,6 +26,8 @@ final class ExtractController extends Controller
 
     public function __invoke(string $id): JsonResponse
     {
+        set_time_limit(config('extraction.max_execution_time'));
+
         $session = new DocumentSession($id);
 
         if (! $session->exists()) {
