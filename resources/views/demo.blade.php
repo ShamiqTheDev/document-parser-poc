@@ -215,8 +215,10 @@ function nexusTemplateEngine() {
             const a = document.createElement('a');
             a.href = url;
             a.download = `template-${this.templateId}.pdf`;
+            document.body.appendChild(a);
             a.click();
-            URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 100);
         }
     };
 }
